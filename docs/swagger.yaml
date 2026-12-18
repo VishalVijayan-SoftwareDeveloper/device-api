@@ -1,0 +1,364 @@
+basePath: /api/v1
+definitions:
+  device.CreateDeviceRequest:
+    properties:
+      brand:
+        example: Cisco
+        maxLength: 255
+        type: string
+      name:
+        example: Router 001
+        maxLength: 255
+        type: string
+      state:
+        allOf:
+        - $ref: '#/definitions/device.State'
+        enum:
+        - available
+        - in-use
+        - inactive
+        example: available
+    required:
+    - brand
+    - name
+    - state
+    type: object
+  device.Device:
+    properties:
+      brand:
+        example: Cisco
+        type: string
+      created_at:
+        example: "2026-12-18T10:00:00Z"
+        format: date-time
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        format: uuid
+        type: string
+      name:
+        example: Router 001
+        type: string
+      state:
+        allOf:
+        - $ref: '#/definitions/device.State'
+        enum:
+        - available
+        - in-use
+        - inactive
+        example: available
+    type: object
+  device.ErrorResponse:
+    properties:
+      error:
+        example: device not found
+        type: string
+    type: object
+  device.PatchDeviceRequest:
+    properties:
+      brand:
+        example: TP-Link
+        maxLength: 255
+        type: string
+      name:
+        example: Updated Router
+        maxLength: 255
+        type: string
+      state:
+        allOf:
+        - $ref: '#/definitions/device.State'
+        enum:
+        - available
+        - in-use
+        - inactive
+        example: in-use
+    type: object
+  device.State:
+    enum:
+    - available
+    - in-use
+    - inactive
+    type: string
+    x-enum-varnames:
+    - StateAvailable
+    - StateInUse
+    - StateInactive
+  device.UpdateDeviceRequest:
+    properties:
+      brand:
+        example: Cisco
+        maxLength: 255
+        type: string
+      name:
+        example: Router 002
+        maxLength: 255
+        type: string
+      state:
+        allOf:
+        - $ref: '#/definitions/device.State'
+        enum:
+        - available
+        - in-use
+        - inactive
+        example: inactive
+    required:
+    - brand
+    - name
+    - state
+    type: object
+info:
+  contact: {}
+  description: |-
+    REST API for managing devices and subscribing to real-time device state change notifications.
+    Devices in use cannot be deleted, and their name and brand cannot be modified.
+  title: Device Management API
+  version: "1.0"
+paths:
+  /devices:
+    get:
+      description: Returns all devices with optional filtering by brand and state.
+        Both filters can be combined.
+      parameters:
+      - description: Filter by brand (case-sensitive)
+        in: query
+        name: brand
+        type: string
+      - description: Filter by state
+        enum:
+        - available
+        - in-use
+        - inactive
+        in: query
+        name: state
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/device.Device'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+      summary: List devices
+      tags:
+      - Devices
+    post:
+      consumes:
+      - application/json
+      description: Creates a new device with a generated UUID and creation timestamp.
+      parameters:
+      - description: Device information
+        in: body
+        name: device
+        required: true
+        schema:
+          $ref: '#/definitions/device.CreateDeviceRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: URL of the created device
+              type: string
+          schema:
+            $ref: '#/definitions/device.Device'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+      summary: Create a device
+      tags:
+      - Devices
+  /devices/{id}:
+    delete:
+      description: Deletes an existing device. Devices currently in use cannot be
+        deleted.
+      parameters:
+      - description: Device UUID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: Device deleted successfully
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+      summary: Delete a device
+      tags:
+      - Devices
+    get:
+      description: Returns a single device using its UUID.
+      parameters:
+      - description: Device UUID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/device.Device'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+      summary: Get a device by ID
+      tags:
+      - Devices
+    patch:
+      consumes:
+      - application/json
+      description: |-
+        Updates only the supplied non-null fields. At least one field is required.
+        Device ID and creation time cannot be modified.
+        Name and brand cannot change if the device is currently in use.
+        A successful state change publishes a notification after database persistence.
+      parameters:
+      - description: Device UUID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Fields to update
+        in: body
+        name: device
+        required: true
+        schema:
+          $ref: '#/definitions/device.PatchDeviceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/device.Device'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+      summary: Partially update a device
+      tags:
+      - Devices
+    put:
+      consumes:
+      - application/json
+      description: |-
+        Updates the name, brand and state of an existing device. All three fields are required.
+        Device ID and creation time cannot be modified.
+        Name and brand cannot change if the device is currently in use.
+      parameters:
+      - description: Device UUID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Updated device information
+        in: body
+        name: device
+        required: true
+        schema:
+          $ref: '#/definitions/device.UpdateDeviceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/device.Device'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/device.ErrorResponse'
+      summary: Fully update a device
+      tags:
+      - Devices
+  /events:
+    get:
+      description: |-
+        Opens a long-lived Server-Sent Events connection.
+        A connected event confirms subscription establishment.
+        Device state change events contain device_id, previous_state, new_state and timestamp.
+        Notifications are sent only after successful database persistence.
+        Heartbeat comments are sent every 15 seconds.
+        Missed events are not stored or replayed.
+        Use curl -N or a browser EventSource client to consume the stream.
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: Server-Sent Events stream
+          schema:
+            type: string
+      summary: Subscribe to device state changes
+      tags:
+      - Notifications
+swagger: "2.0"

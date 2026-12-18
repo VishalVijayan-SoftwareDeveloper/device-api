@@ -3,12 +3,15 @@ package server
 import (
 	"context"
 	"github.com/VishalVijayan-SoftwareDeveloper/device-api/internal/notification"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	_ "github.com/VishalVijayan-SoftwareDeveloper/device-api/docs"
 	"github.com/VishalVijayan-SoftwareDeveloper/device-api/internal/device"
 )
 
@@ -49,6 +52,7 @@ func NewRouter(handler *device.Handler, notificationHandler *notification.Handle
 	handler.RegisterRoutes(api)
 
 	api.GET("/events", notificationHandler.Subscribe)
+	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	return router
 }

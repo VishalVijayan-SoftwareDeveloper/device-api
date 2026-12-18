@@ -35,6 +35,18 @@ func (h *Handler) RegisterRoutes(router *gin.RouterGroup) {
 	devices.DELETE("/:id", h.DeleteDevice)
 }
 
+// Create godoc
+// @Summary Create a device
+// @Description Creates a new device with a generated UUID and creation timestamp.
+// @Tags Devices
+// @Accept json
+// @Produce json
+// @Param device body CreateDeviceRequest true "Device information"
+// @Success 201 {object} Device
+// @Header 201 {string} Location "URL of the created device"
+// @Failure 400 {object} ErrorResponse
+// @Failure 500 {object} ErrorResponse
+// @Router /devices [post]
 func (h *Handler) CreateDevice(c *gin.Context) {
 	var req CreateDeviceRequest
 
@@ -55,6 +67,17 @@ func (h *Handler) CreateDevice(c *gin.Context) {
 	c.JSON(http.StatusCreated, d)
 }
 
+// GetByID godoc
+// @Summary Get a device by ID
+// @Description Returns a single device using its UUID.
+// @Tags Devices
+// @Produce json
+// @Param id path string true "Device UUID" Format(uuid)
+// @Success 200 {object} Device
+// @Failure 400 {object} ErrorResponse
+// @Failure 404 {object} ErrorResponse
+// @Failure 500 {object} ErrorResponse
+// @Router /devices/{id} [get]
 func (h *Handler) GetDeviceByID(c *gin.Context) {
 	id, ok := parseDeviceID(c)
 	if !ok {
@@ -71,6 +94,17 @@ func (h *Handler) GetDeviceByID(c *gin.Context) {
 	c.JSON(http.StatusOK, d)
 }
 
+// GetAll godoc
+// @Summary List devices
+// @Description Returns all devices with optional filtering by brand and state. Both filters can be combined.
+// @Tags Devices
+// @Produce json
+// @Param brand query string false "Filter by brand (case-sensitive)"
+// @Param state query string false "Filter by state" Enums(available,in-use,inactive)
+// @Success 200 {array} Device
+// @Failure 400 {object} ErrorResponse
+// @Failure 500 {object} ErrorResponse
+// @Router /devices [get]
 func (h *Handler) GetAllDevices(c *gin.Context) {
 	filter := DeviceFilter{}
 
@@ -93,6 +127,22 @@ func (h *Handler) GetAllDevices(c *gin.Context) {
 	c.JSON(http.StatusOK, devices)
 }
 
+// Update godoc
+// @Summary Fully update a device
+// @Description Updates the name, brand and state of an existing device. All three fields are required.
+// @Description Device ID and creation time cannot be modified.
+// @Description Name and brand cannot change if the device is currently in use.
+// @Tags Devices
+// @Accept json
+// @Produce json
+// @Param id path string true "Device UUID" Format(uuid)
+// @Param device body UpdateDeviceRequest true "Updated device information"
+// @Success 200 {object} Device
+// @Failure 400 {object} ErrorResponse
+// @Failure 404 {object} ErrorResponse
+// @Failure 409 {object} ErrorResponse
+// @Failure 500 {object} ErrorResponse
+// @Router /devices/{id} [put]
 func (h *Handler) UpdateDevice(c *gin.Context) {
 	id, ok := parseDeviceID(c)
 	if !ok {
@@ -117,6 +167,23 @@ func (h *Handler) UpdateDevice(c *gin.Context) {
 	c.JSON(http.StatusOK, d)
 }
 
+// PartialUpdate godoc
+// @Summary Partially update a device
+// @Description Updates only the supplied non-null fields. At least one field is required.
+// @Description Device ID and creation time cannot be modified.
+// @Description Name and brand cannot change if the device is currently in use.
+// @Description A successful state change publishes a notification after database persistence.
+// @Tags Devices
+// @Accept json
+// @Produce json
+// @Param id path string true "Device UUID" Format(uuid)
+// @Param device body PatchDeviceRequest true "Fields to update"
+// @Success 200 {object} Device
+// @Failure 400 {object} ErrorResponse
+// @Failure 404 {object} ErrorResponse
+// @Failure 409 {object} ErrorResponse
+// @Failure 500 {object} ErrorResponse
+// @Router /devices/{id} [patch]
 func (h *Handler) PartialUpdate(c *gin.Context) {
 	id, ok := parseDeviceID(c)
 	if !ok {
@@ -141,6 +208,17 @@ func (h *Handler) PartialUpdate(c *gin.Context) {
 	c.JSON(http.StatusOK, d)
 }
 
+// Delete godoc
+// @Summary Delete a device
+// @Description Deletes an existing device. Devices currently in use cannot be deleted.
+// @Tags Devices
+// @Param id path string true "Device UUID" Format(uuid)
+// @Success 204 "Device deleted successfully"
+// @Failure 400 {object} ErrorResponse
+// @Failure 404 {object} ErrorResponse
+// @Failure 409 {object} ErrorResponse
+// @Failure 500 {object} ErrorResponse
+// @Router /devices/{id} [delete]
 func (h *Handler) DeleteDevice(c *gin.Context) {
 	id, ok := parseDeviceID(c)
 	if !ok {

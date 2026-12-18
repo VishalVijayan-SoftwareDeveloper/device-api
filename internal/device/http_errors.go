@@ -8,7 +8,7 @@ import (
 )
 
 type ErrorResponse struct {
-	Error string `json:"error"`
+	Error string `json:"error" example:"device not found"`
 }
 
 func respondError(c *gin.Context, logger *slog.Logger, err error) {

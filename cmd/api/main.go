@@ -18,6 +18,11 @@ import (
 	"github.com/VishalVijayan-SoftwareDeveloper/device-api/internal/server"
 )
 
+// @title Device Management API
+// @version 1.0
+// @description REST API for managing devices and subscribing to real-time device state change notifications.
+// @description Devices in use cannot be deleted, and their name and brand cannot be modified.
+// @BasePath /api/v1
 func main() {
 	logger := slog.New(
 		slog.NewJSONHandler(os.Stdout, nil),
