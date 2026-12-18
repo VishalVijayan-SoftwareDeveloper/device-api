@@ -1,0 +1,51 @@
+package server
+
+import (
+	"context"
+	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/VishalVijayan-SoftwareDeveloper/device-api/internal/device"
+)
+
+func NewRouter(handler *device.Handler, pool *pgxpool.Pool) *gin.Engine {
+
+	gin.EnableJsonDecoderDisallowUnknownFields()
+
+	router := gin.New()
+
+	router.Use(gin.Logger())
+	router.Use(gin.Recovery())
+	// The application is not currently behind a trusted proxy.
+	router.SetTrustedProxies(nil)
+
+	router.GET("/health", func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(
+			c.Request.Context(),
+			2*time.Second,
+		)
+		defer cancel()
+
+		if err := pool.Ping(ctx); err != nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{
+				"status":   "unhealthy",
+				"database": "unavailable",
+			})
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"status":   "healthy",
+			"database": "connected",
+		})
+	})
+
+	api := router.Group("/api/v1")
+
+	handler.RegisterRoutes(api)
+
+	return router
+}

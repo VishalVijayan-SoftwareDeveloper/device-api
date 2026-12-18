@@ -1,0 +1,15 @@
+### 1. Health check
+GET {{baseUrl}}/health
+
+### 2. Get all devices
+GET {{baseUrl}}/api/v1/devices
+
+### 3. Create device
+POST {{baseUrl}}/api/v1/devices
+Content-Type: application/json
+
+{
+  "name": "Router 001",
+  "brand": "Cisco",
+  "state": "available"
+}
