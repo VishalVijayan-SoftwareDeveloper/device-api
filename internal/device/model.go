@@ -9,13 +9,13 @@ type State string
 
 const (
 	StateAvailable State = "available"
-	StateInUse     State = "in_use"
-	StateInActive  State = "inactive"
+	StateInUse     State = "in-use"
+	StateInactive  State = "inactive"
 )
 
 func (s State) IsValid() bool {
 	switch s {
-	case StateAvailable, StateInUse, StateInActive:
+	case StateAvailable, StateInUse, StateInactive:
 		return true
 	default:
 		return false

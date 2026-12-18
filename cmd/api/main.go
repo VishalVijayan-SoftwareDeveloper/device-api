@@ -5,7 +5,6 @@ import (
 	"github.com/VishalVijayan-SoftwareDeveloper/device-api/internal/config"
 	"github.com/VishalVijayan-SoftwareDeveloper/device-api/internal/database"
 	"github.com/VishalVijayan-SoftwareDeveloper/device-api/internal/device"
-	"github.com/google/uuid"
 	"log/slog"
 	"os"
 	"time"
@@ -32,37 +31,88 @@ func main() {
 	logger.Info("Successfully connected to the database")
 
 	repo := device.NewPostgresRepository(pool)
-	newDevice := &device.Device{
-		ID:    uuid.New(),
-		Name:  "Test Router",
-		Brand: "Cisco",
-		State: device.StateAvailable,
-	}
 
-	if err := repo.Create(ctx, newDevice); err != nil {
-		logger.Error("failed to create device", "error", err)
-		return
-	}
+	service := device.NewService(
+		repo,
+		testPublisher{},
+	)
 
-	logger.Info("device created", "device", newDevice)
+	testCtx := context.Background()
 
-	result, err := repo.GetByID(ctx, newDevice.ID)
+	// Test 1: Create device.
+	d, err := service.Create(
+		testCtx,
+		device.CreateDeviceRequest{
+			Name:  "Test Router",
+			Brand: "Cisco",
+			State: device.StateAvailable,
+		},
+	)
 	if err != nil {
-		logger.Error("failed to get device", "error", err)
+		logger.Error("create failed", "error", err)
 		return
 	}
 
-	logger.Info("device retrieved", "device", result)
+	logger.Info("device created", "device", d)
 
-	brand := "Cisco"
+	// Test 2: Change state to in-use.
+	state := device.StateInUse
 
-	devices, err := repo.GetAll(ctx, device.DeviceFilter{
-		Brand: &brand,
-	})
+	updated, err := service.PartialUpdate(
+		testCtx,
+		d.ID,
+		device.PatchDeviceRequest{
+			State: &state,
+		},
+	)
 	if err != nil {
-		logger.Error("failed to get devices", "error", err)
+		logger.Error("update failed", "error", err)
 		return
 	}
 
-	logger.Info("devices retrieved", "devices", devices)
+	logger.Info("device updated", "device", updated)
+
+	// Test 3: Attempt to rename an in-use device.
+	name := "New Router"
+
+	_, err = service.PartialUpdate(
+		testCtx,
+		d.ID,
+		device.PatchDeviceRequest{
+			Name: &name,
+		},
+	)
+
+	logger.Info("rename in-use device", "error", err)
+
+	// Test 4: Attempt to delete an in-use device.
+	err = service.Delete(testCtx, d.ID)
+
+	logger.Info("delete in-use device", "error", err)
+
+	// Test 5: Change state back to available.
+	state = device.StateAvailable
+
+	_, err = service.PartialUpdate(
+		testCtx,
+		d.ID,
+		device.PatchDeviceRequest{
+			State: &state,
+		},
+	)
+	if err != nil {
+		logger.Error("update failed", "error", err)
+		return
+	}
+
+	// Test 6: Delete available device.
+	err = service.Delete(testCtx, d.ID)
+
+	logger.Info("delete available device", "error", err)
+}
+
+type testPublisher struct{}
+
+func (testPublisher) Publish(event device.StateChangedEvent) {
+	slog.Info("state changed", "event", event)
 }
