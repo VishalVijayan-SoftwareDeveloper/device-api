@@ -1,0 +1,17 @@
+
+.git
+.github
+.idea
+
+.env
+.env.*
+!.env.example
+
+coverage.out
+coverage.html
+
+*.exe
+*.log
+
+bin/
+tmp/
