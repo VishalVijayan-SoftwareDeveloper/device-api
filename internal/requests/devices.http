@@ -13,3 +13,33 @@ Content-Type: application/json
   "brand": "Cisco",
   "state": "available"
 }
+
+### 4. Create device and save id to global variable
+POST {{baseUrl}}/api/v1/devices
+Content-Type: application/json
+
+{
+  "name": "SSE Test Router",
+  "brand": "Cisco",
+  "state": "available"
+}
+
+> {%
+    client.global.set("deviceId", response.body.id);
+%}
+
+### 5. Update device state
+PATCH {{baseUrl}}/api/v1/devices/{{deviceId}}
+Content-Type: application/json
+
+{
+  "state": "in-use"
+}
+
+### 6. Update device state to inactive
+PATCH {{baseUrl}}/api/v1/devices/{{deviceId}}
+Content-Type: application/json
+
+{
+  "state": "inactive"
+}

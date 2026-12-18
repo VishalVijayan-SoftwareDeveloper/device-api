@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"github.com/VishalVijayan-SoftwareDeveloper/device-api/internal/notification"
 	"net/http"
 	"time"
 
@@ -11,7 +12,7 @@ import (
 	"github.com/VishalVijayan-SoftwareDeveloper/device-api/internal/device"
 )
 
-func NewRouter(handler *device.Handler, pool *pgxpool.Pool) *gin.Engine {
+func NewRouter(handler *device.Handler, notificationHandler *notification.Handler, pool *pgxpool.Pool) *gin.Engine {
 
 	gin.EnableJsonDecoderDisallowUnknownFields()
 
@@ -46,6 +47,8 @@ func NewRouter(handler *device.Handler, pool *pgxpool.Pool) *gin.Engine {
 	api := router.Group("/api/v1")
 
 	handler.RegisterRoutes(api)
+
+	api.GET("/events", notificationHandler.Subscribe)
 
 	return router
 }

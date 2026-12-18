@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 	"errors"
+	"github.com/VishalVijayan-SoftwareDeveloper/device-api/internal/notification"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -50,13 +52,28 @@ func run(logger *slog.Logger) error {
 	logger.Info("Successfully connected to the database")
 
 	// Dependency injection.
+	hub := notification.NewHub()
+
 	repo := device.NewPostgresRepository(pool)
 
-	service := device.NewService(repo, nil)
+	service := device.NewService(repo, hub)
 
 	handler := device.NewHandler(service, logger)
 
-	router := server.NewRouter(handler, pool)
+	notificationHandler := notification.NewHandler(hub)
+
+	router := server.NewRouter(
+		handler,
+		notificationHandler,
+		pool,
+	)
+	//listen for shutdown signals
+	ctx, stop := signal.NotifyContext(
+		context.Background(),
+		os.Interrupt,
+		syscall.SIGTERM,
+	)
+	defer stop()
 
 	// HTTP server configuration.
 	httpServer := &http.Server{
@@ -65,15 +82,11 @@ func run(logger *slog.Logger) error {
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		IdleTimeout:       60 * time.Second,
-	}
 
-	// Listen for shutdown signals.
-	ctx, stop := signal.NotifyContext(
-		context.Background(),
-		os.Interrupt,
-		syscall.SIGTERM,
-	)
-	defer stop()
+		BaseContext: func(_ net.Listener) context.Context {
+			return ctx
+		},
+	}
 
 	serverErrors := make(chan error, 1)
 
